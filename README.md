@@ -299,6 +299,25 @@ O front busca os projetos e o catálogo na API em Node, com `fetch` dentro de `u
 ### Aula 28: rotas, login e CRUD de projetos
 O front usa `react-router-dom` com as rotas `/`, `/gestao` e `*`. Na área de gestão (`Gestao.jsx` e `NovoProjeto.jsx`), o login pede o token (`POST /api/login`), guarda no `localStorage` e permite cadastrar (`POST`), editar (`PUT`) e excluir (`DELETE`) projetos com os cinco campos do contrato, encerrando a sessão se a API responder `401`.
 
+### Aula 29: o Portfólio publicado
+
+Site: https://ygor40.github.io/projeto2/
+
+O front publicado mora no GitHub Pages, que serve a pasta `docs/` deste repositório. A API e o banco continuam no Codespace: com o Codespace desligado, o site abre e avisa que não conseguiu carregar os projetos.
+
+Para publicar de novo depois de mudar o front:
+
+```bash
+cd portfolio-react
+npm run publicar
+cd ..
+git add docs portfolio-react
+git commit -m "Publica o Portfólio"
+git push
+```
+
+Antes de mostrar o site para alguém: abrir o Codespace, subir o banco e a API, e pôr a porta 3000 em Public (ela volta para Private quando o Codespace reinicia).
+
 ---
 
 ## Estrutura do Projeto
@@ -311,6 +330,12 @@ projeto2/
 │   ├── db.js
 │   ├── package.json
 │   └── server.js
+├── docs/
+│   ├── 404.html
+│   ├── assets/
+│   ├── favicon.svg
+│   ├── icons.svg
+│   └── index.html
 ├── portfolio-react/
 │   ├── src/
 │   │   ├── App.jsx
@@ -362,4 +387,4 @@ projeto2/
 
 **Ygor Gustavo Alves de Freitas**
 
-Uso de IA: utilizei o Gemini para auxiliar na estruturação das rotas protegidas da API Node, dos componentes React e na revisão deste README.
+Uso de IA: utilizei o Gemini para auxiliar na estruturação das rotas protegidas da API Node, dos componentes React, na publicação via GitHub Pages e na revisão deste README.
