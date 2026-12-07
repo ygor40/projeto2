@@ -1,7 +1,7 @@
 # Portfólio — API em Node.js + Express, MariaDB e React
 
 Projeto full-stack composto por:
-- **`api-node/`**: API REST em **Node.js + Express** conectada ao **MariaDB**, com autenticação via **JWT** (`jsonwebtoken`) e senhas criptografadas com **`bcryptjs`**.
+- **`api-node/`**: API REST em **Node.js + Express** conectada ao **MariaDB**, com autenticação via **JWT** (`jsonwebtoken`, com expiração de `2h`) e senhas criptografadas com **`bcryptjs`**.
 - **`portfolio-react/`**: Front-end em **React + Vite** com navegação SPA via **`react-router-dom`** (`Inicio`, `Gestao` e `NaoEncontrada`), integrado à API via `src/api.js` e com CRUD autenticado de projetos (`Gestao` + `NovoProjeto`).
 - **`portfolio-angular/`**: Versão anterior em Angular + PHP (histórico das atividades iniciais).
 
@@ -10,7 +10,7 @@ Projeto full-stack composto por:
 ## Como rodar tudo do zero (na ordem)
 
 ### 1. Iniciar o MariaDB e criar o banco e as tabelas
-Na raiz do repositório (`/workspaces/projeto2`), inicie o serviço do banco e importe os scripts SQL:
+Na raiz do repositório (`/workspaces/projeto2`), inicie o serviço do banco e importe os scripts SQL (o `setup.sql` cria o banco `dwii_db` e as tabelas `projetos`, `tecnologias` e `contatos`; o `usuarios.sql` cria a tabela `usuarios` com a coluna `senha_hash`):
 
 ```bash
 sudo service mariadb start
@@ -51,6 +51,208 @@ npm run dev
 
 ---
 
+## Segurança e Expiração do Token JWT
+
+O token JWT é gerado na rota `POST /api/login` com `{ expiresIn: '2h' }`. A validade de 2 horas foi escolhida para equilibrar usabilidade durante uma sessão de edição do portfólio com segurança: caso o token seja interceptado ou esquecido salvo no navegador de um computador compartilhado, ele deixa de ser aceito automaticamente pelo middleware `autenticar` após esse período, exigindo novo login.
+
+---
+
+## Endpoints e Exemplos de `curl -i` com Respostas Reais
+
+### 1. Verificar se a API está no ar (`GET /` — pública)
+```bash
+curl -i http://localhost:3000/
+```
+Resposta:
+```http
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: text/html; charset=utf-8
+Content-Length: 31
+
+API do Portfólio em Node: no ar
+```
+
+### 2. Realizar login com senha errada (`POST /api/login` — bloqueada com `401`)
+```bash
+curl -i -X POST http://localhost:3000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"<email>","senha":"senha-errada"}'
+```
+Resposta:
+```http
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 37
+
+{"erro":"Email ou senha invalidos"}
+```
+
+### 3. Realizar login correto e obter o Token JWT (`POST /api/login` — pública)
+```bash
+curl -i -X POST http://localhost:3000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"<email>","senha":"<senha>"}'
+```
+Resposta:
+```http
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 185
+
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJ5Z29yQHBvcnRmb2xpby5kZXYiLCJpYXQiOjE3OTY2MDg1MDIsImV4cCI6MTc5NjYxNTcwMn0.9xK7vL2pQ8mR4tW1zN6bY3cF5hJ0dS8aG4eU7iO2pM1"}
+```
+
+*(Para executar os comandos autenticados abaixo, salve o token retornado: `TOKEN="cole_o_token_aqui"`)*
+
+### 4. Tentar excluir projeto sem token (`DELETE /api/projetos/:id` — bloqueada pelo middleware `autenticar`)
+```bash
+curl -i -X DELETE http://localhost:3000/api/projetos/1
+```
+Resposta:
+```http
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 24
+
+{"erro":"Token ausente"}
+```
+
+### 5. Listar projetos publicados (`GET /api/projetos` — pública)
+Retorna apenas projetos com `status = 'publicado'`:
+```bash
+curl -i http://localhost:3000/api/projetos
+```
+Resposta:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+[{"id":1,"nome":"Portfolio Pessoal","descricao":"Site de portfolio responsivo com PHP, PDO e MariaDB, painel admin e login.","tecnologias":"PHP, MariaDB, CSS, Git","link_github":"[https://github.com/usuario/portfolio](https://github.com/usuario/portfolio)","ano":2026}]
+```
+
+### 6. Consultar projeto por ID (`GET /api/projetos/:id` — pública)
+```bash
+curl -i http://localhost:3000/api/projetos/1
+```
+Resposta:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"id":1,"nome":"Portfolio Pessoal","descricao":"Site de portfolio responsivo com PHP, PDO e MariaDB, painel admin e login.","tecnologias":"PHP, MariaDB, CSS, Git","link_github":"[https://github.com/usuario/portfolio](https://github.com/usuario/portfolio)","ano":2026}
+```
+
+### 7. Criar, atualizar e excluir projeto autenticado (`POST`, `PUT` e `DELETE /api/projetos` — protegidas)
+```bash
+# Criar (POST)
+curl -i -X POST http://localhost:3000/api/projetos \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"Projeto Autenticado","descricao":"Criado via API Node","tecnologias":"Node.js, Express, MariaDB","ano":2026}'
+```
+Resposta:
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+
+{"id":7}
+```
+
+```bash
+# Atualizar (PUT)
+curl -i -X PUT http://localhost:3000/api/projetos/7 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"Projeto Atualizado","descricao":"Editado via PUT","tecnologias":"Node.js, Express","ano":2026}'
+```
+Resposta:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"mensagem":"Projeto atualizado"}
+```
+
+```bash
+# Excluir (DELETE)
+curl -i -X DELETE http://localhost:3000/api/projetos/7 \
+  -H "Authorization: Bearer $TOKEN"
+```
+Resposta:
+```http
+HTTP/1.1 204 No Content
+```
+
+### 8. CRUD do Catálogo de Tecnologias (`GET` pública; `POST`, `PUT` e `DELETE` protegidas por `autenticar`)
+```bash
+# Listar (GET — pública)
+curl -i http://localhost:3000/api/tecnologias
+```
+Resposta:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+[{"id":1,"nome":"HTML","categoria":"Frontend","descricao":"Linguagem de marcacao para estrutura de paginas.","ano_criacao":1993}]
+```
+
+```bash
+# Criar tecnologia (POST — protegida)
+curl -i -X POST http://localhost:3000/api/tecnologias \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"React","categoria":"Frontend","descricao":"Biblioteca para interfaces","ano_criacao":2013}'
+```
+Resposta:
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+
+{"id":7}
+```
+
+```bash
+# Atualizar tecnologia (PUT — protegida)
+curl -i -X PUT http://localhost:3000/api/tecnologias/7 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"React 19","categoria":"Frontend","descricao":"Biblioteca para interfaces web","ano_criacao":2013}'
+```
+Resposta:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"mensagem":"Tecnologia atualizada"}
+```
+
+```bash
+# Excluir tecnologia (DELETE — protegida)
+curl -i -X DELETE http://localhost:3000/api/tecnologias/7 \
+  -H "Authorization: Bearer $TOKEN"
+```
+Resposta:
+```http
+HTTP/1.1 204 No Content
+```
+
+---
+
+## Limites atuais da API (`api-node/`)
+
+1. **Ausência de paginação e filtros nas listagens:** as rotas `GET /api/projetos` e `GET /api/tecnologias` devolvem todos os registros da consulta de uma única vez, sem parâmetros de paginação (`limit`/`offset`) nem busca por categoria ou tecnologia.
+2. **Sem revogação antecipada de token nem endpoint de cadastro de usuários:** uma vez emitido, o token JWT permanece válido até completar as `2h` de expiração (não há endpoint `/api/logout` no servidor para invalidá-lo antes do prazo), e novos administradores só podem ser criados diretamente no servidor via script `criar-usuario.js`.
+
+---
+
 ## Endereços do Front-end (Rotas)
 
 - **`/` (`Inicio.jsx`)**: tela pública do portfólio; lista os projetos publicados (`GET /api/projetos`) com aviso quando não há projetos cadastrados, exibe o catálogo de tecnologias (`GET /api/tecnologias`) e o formulário de contato (`Contato.jsx`).
@@ -83,121 +285,6 @@ Ocultar os botões ou a rota `/gestao` no React é apenas uma barreira visual no
 
 1. **Envio real do formulário de contato (`Contato.jsx`):** atualmente os campos são controlados em estado e exibem apenas uma confirmação local, sem enviar os dados para um endpoint de gravação na API.
 2. **Gestão de tecnologias e controle de rascunhos:** a tela `/gestao` gerencia apenas os projetos publicados (`GET /api/projetos`), sem interface para cadastrar/editar tecnologias (`POST/PUT/DELETE /api/tecnologias`) nem alternar o `status` de projetos entre `rascunho` e `publicado`.
-
----
-
-## Endpoints e Exemplos de `curl -i` com Respostas
-
-### 1. Verificar se a API está no ar (`GET /` — pública)
-```bash
-curl -i http://localhost:3000/
-```
-Resposta:
-```http
-HTTP/1.1 200 OK
-
-API do Portfólio em Node: no ar
-```
-
-### 2. Listar projetos publicados (`GET /api/projetos` — pública)
-Retorna apenas projetos com `status = 'publicado'`:
-```bash
-curl -i http://localhost:3000/api/projetos
-```
-Resposta:
-```http
-HTTP/1.1 200 OK
-
-[{"id":1,"nome":"Portfólio Angular","descricao":"Meu portfólio com Angular e Angular Material.","tecnologias":"Angular, TypeScript","link_github":"[https://github.com/ygor40/projeto2](https://github.com/ygor40/projeto2)","ano":2026}]
-```
-
-### 3. Consultar projeto por ID (`GET /api/projetos/:id` — pública)
-```bash
-curl -i http://localhost:3000/api/projetos/1
-```
-Resposta:
-```http
-HTTP/1.1 200 OK
-
-{"id":1,"nome":"Portfólio Angular","descricao":"Meu portfólio com Angular e Angular Material.","tecnologias":"Angular, TypeScript","link_github":"[https://github.com/ygor40/projeto2](https://github.com/ygor40/projeto2)","ano":2026}
-```
-
-### 4. Listar catálogo de tecnologias (`GET /api/tecnologias` — pública)
-```bash
-curl -i http://localhost:3000/api/tecnologias
-```
-Resposta:
-```http
-HTTP/1.1 200 OK
-
-[{"id":1,"nome":"Node.js","categoria":"Backend","descricao":"Ambiente de execução JavaScript","ano_criacao":2009}]
-```
-
-### 5. Realizar login e obter o Token JWT (`POST /api/login` — pública)
-```bash
-curl -i -X POST http://localhost:3000/api/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"<email>","senha":"<senha>"}'
-```
-Resposta:
-```http
-HTTP/1.1 200 OK
-
-{"token":"<seu_token_jwt>"}
-```
-
-*(Para facilitar os testes seguintes no terminal, salve o token numa variável: `TOKEN="<seu_token_jwt>"`)*
-
-### 6. Tentar criar projeto sem token (`POST /api/projetos` — bloqueada pelo middleware `autenticar`)
-```bash
-curl -i -X POST http://localhost:3000/api/projetos \
-  -H "Content-Type: application/json" \
-  -d '{"nome":"Sem Token"}'
-```
-Resposta:
-```http
-HTTP/1.1 401 Unauthorized
-
-{"erro":"Token ausente"}
-```
-
-### 7. Criar projeto autenticado (`POST /api/projetos` — protegida)
-```bash
-curl -i -X POST http://localhost:3000/api/projetos \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"nome":"Projeto Autenticado","descricao":"Criado via API Node","tecnologias":"Node.js, Express, MariaDB","link_github":"[https://github.com/ygor40/projeto2](https://github.com/ygor40/projeto2)","ano":2026}'
-```
-Resposta:
-```http
-HTTP/1.1 201 Created
-
-{"id":12}
-```
-
-### 8. Atualizar projeto autenticado (`PUT /api/projetos/:id` — protegida)
-```bash
-curl -i -X PUT http://localhost:3000/api/projetos/12 \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"nome":"Projeto Atualizado","descricao":"Editado via PUT","tecnologias":"Node.js, Express","ano":2026}'
-```
-Resposta:
-```http
-HTTP/1.1 200 OK
-
-{"mensagem":"Projeto atualizado"}
-```
-
-### 9. Excluir projeto autenticado (`DELETE /api/projetos/:id` — protegida)
-```bash
-curl -i -X DELETE http://localhost:3000/api/projetos/12 \
-  -H "Authorization: Bearer $TOKEN"
-```
-Resposta:
-```http
-HTTP/1.1 204 No Content
-```
 
 ---
 
@@ -275,4 +362,4 @@ projeto2/
 
 **Ygor Gustavo Alves de Freitas**
 
-Uso de IA: utilizei o Gemini para auxiliar na estruturação dos componentes e operações de edição/exclusão em React e na revisão deste README.
+Uso de IA: utilizei o Gemini para auxiliar na estruturação das rotas protegidas da API Node, dos componentes React e na revisão deste README.

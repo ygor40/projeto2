@@ -58,7 +58,8 @@ app.post('/api/login', async (req, res) => {
 
     const token = jwt.sign(
       { id: usuario.id, email: usuario.email },
-      SEGREDO
+      SEGREDO,
+      { expiresIn: '2h' }
     );
 
     res.json({ token });
@@ -94,7 +95,7 @@ app.get('/api/projetos/:id', async (req, res) => {
   }
 });
 
-// POST cria (Rota protegida por autenticar)
+// POST cria projeto (Rota protegida por autenticar)
 app.post('/api/projetos', autenticar, async (req, res) => {
   try {
     const dados = req.body;
@@ -118,7 +119,7 @@ app.post('/api/projetos', autenticar, async (req, res) => {
   }
 });
 
-// PUT altera (Rota protegida por autenticar)[cite: 12]
+// PUT altera projeto (Rota protegida por autenticar)
 app.put('/api/projetos/:id', autenticar, async (req, res) => {
   try {
     const dados = req.body;
@@ -146,7 +147,7 @@ app.put('/api/projetos/:id', autenticar, async (req, res) => {
   }
 });
 
-// DELETE apaga (Rota protegida por autenticar)[cite: 12]
+// DELETE apaga projeto (Rota protegida por autenticar)
 app.delete('/api/projetos/:id', autenticar, async (req, res) => {
   try {
     const [resultado] = await pool.execute('DELETE FROM projetos WHERE id = ?', [req.params.id]);
@@ -167,6 +168,70 @@ app.get('/api/tecnologias', async (req, res) => {
     const sql = "SELECT id, nome, categoria, descricao, ano_criacao FROM tecnologias";
     const [tecnologias] = await pool.query(sql);
     res.json(tecnologias);
+  } catch (erro) {
+    res.status(500).json({ erro: 'Falha no servidor: ' + erro.message });
+  }
+});
+
+// POST cria tecnologia (Rota protegida por autenticar)
+app.post('/api/tecnologias', autenticar, async (req, res) => {
+  try {
+    const dados = req.body;
+    if (!dados || !dados.nome || !dados.categoria) {
+      return res.status(400).json({ erro: 'Informe pelo menos nome e categoria da tecnologia' });
+    }
+
+    const sql = "INSERT INTO tecnologias (nome, categoria, descricao, ano_criacao) VALUES (?, ?, ?, ?)";
+    const [resultado] = await pool.execute(sql, [
+      dados.nome,
+      dados.categoria,
+      dados.descricao ?? '',
+      dados.ano_criacao ?? new Date().getFullYear()
+    ]);
+
+    res.status(201).json({ id: resultado.insertId });
+  } catch (erro) {
+    res.status(500).json({ erro: 'Falha no servidor: ' + erro.message });
+  }
+});
+
+// PUT altera tecnologia (Rota protegida por autenticar)
+app.put('/api/tecnologias/:id', autenticar, async (req, res) => {
+  try {
+    const dados = req.body;
+    if (!dados || !dados.nome || !dados.categoria) {
+      return res.status(400).json({ erro: 'Informe pelo menos nome e categoria da tecnologia' });
+    }
+
+    const sql = "UPDATE tecnologias SET nome = ?, categoria = ?, descricao = ?, ano_criacao = ? WHERE id = ?";
+    const [resultado] = await pool.execute(sql, [
+      dados.nome,
+      dados.categoria,
+      dados.descricao ?? '',
+      dados.ano_criacao ?? new Date().getFullYear(),
+      req.params.id
+    ]);
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Tecnologia nao encontrada' });
+    }
+
+    res.json({ mensagem: 'Tecnologia atualizada' });
+  } catch (erro) {
+    res.status(500).json({ erro: 'Falha no servidor: ' + erro.message });
+  }
+});
+
+// DELETE apaga tecnologia (Rota protegida por autenticar)
+app.delete('/api/tecnologias/:id', autenticar, async (req, res) => {
+  try {
+    const [resultado] = await pool.execute('DELETE FROM tecnologias WHERE id = ?', [req.params.id]);
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Tecnologia nao encontrada' });
+    }
+
+    res.status(204).end();
   } catch (erro) {
     res.status(500).json({ erro: 'Falha no servidor: ' + erro.message });
   }

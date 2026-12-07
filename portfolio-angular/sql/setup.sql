@@ -1,6 +1,5 @@
 -- =========================================================
 -- BANCO DE DADOS DO PORTFÓLIO
--- Angular + PHP + MariaDB
 -- =========================================================
 
 CREATE DATABASE IF NOT EXISTS dwii_db
@@ -52,19 +51,6 @@ CREATE TABLE IF NOT EXISTS contatos (
 
 
 -- =========================================================
--- TABELA USUARIOS
--- =========================================================
-
-CREATE TABLE IF NOT EXISTS usuarios (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    email VARCHAR(150) NOT NULL UNIQUE,
-    senha VARCHAR(255) NOT NULL,
-    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-
--- =========================================================
 -- LIMPAR PROJETOS E TECNOLOGIAS
 -- =========================================================
 
@@ -78,27 +64,6 @@ DELETE FROM tecnologias;
 
 ALTER TABLE projetos AUTO_INCREMENT = 1;
 ALTER TABLE tecnologias AUTO_INCREMENT = 1;
-
-
--- =========================================================
--- USUARIO ADMINISTRADOR
--- =========================================================
--- Login:
--- E-mail: admin@portfolio.com
--- Senha: admin123
---
--- A senha abaixo está protegida com password_hash().
--- =========================================================
-
-INSERT INTO usuarios (nome, email, senha)
-VALUES (
-    'Administrador',
-    'admin@portfolio.com',
-    '$2y$12$wsgzITcBmltZFgYjtEP2LeGJPwXX.8Wyny4CcDve/b4cP9XsAln8u'
-)
-ON DUPLICATE KEY UPDATE
-    nome = VALUES(nome),
-    senha = VALUES(senha);
 
 
 -- =========================================================
@@ -221,9 +186,6 @@ VALUES
 
 SELECT id, nome, ano, status
 FROM projetos;
-
-SELECT id, nome, email
-FROM usuarios;
 
 SELECT id, nome, categoria, ano_criacao
 FROM tecnologias;
