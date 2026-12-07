@@ -32,8 +32,8 @@ function Gestao() {
       }
       const dados = await resposta.json();
       setProjetos(dados);
-    } catch (falha) {
-      setErroProjetos('Não deu para carregar os projetos: ' + falha.message);
+    } catch {
+      setErroProjetos('O servidor da API está offline no momento. Não foi possível carregar os projetos para edição.');
     }
     setCarregandoProjetos(false);
   }
@@ -60,7 +60,11 @@ function Gestao() {
       localStorage.setItem('token', dados.token);
       setToken(dados.token);
     } catch (falha) {
-      setErro('Não deu para entrar: ' + falha.message);
+      if (falha instanceof TypeError) {
+        setErro('A API está desligada no momento. Ligue o servidor no Codespace para entrar na gestão.');
+      } else {
+        setErro('Não deu para entrar: ' + falha.message);
+      }
     }
   }
 
@@ -96,7 +100,11 @@ function Gestao() {
         setProjetoEmEdicao(null);
       }
     } catch (falha) {
-      setErroAcao('Não deu para excluir: ' + falha.message);
+      if (falha instanceof TypeError) {
+        setErroAcao('Não foi possível excluir porque a API está offline no momento.');
+      } else {
+        setErroAcao('Não deu para excluir: ' + falha.message);
+      }
     }
   }
 

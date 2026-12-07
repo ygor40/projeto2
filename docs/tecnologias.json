@@ -1,0 +1,8 @@
+[
+  { "id": 1, "nome": "HTML", "categoria": "Frontend" },
+  { "id": 2, "nome": "CSS", "categoria": "Frontend" },
+  { "id": 3, "nome": "JavaScript", "categoria": "Frontend" },
+  { "id": 4, "nome": "React", "categoria": "Frontend" },
+  { "id": 5, "nome": "Node.js", "categoria": "Backend" },
+  { "id": 6, "nome": "MariaDB", "categoria": "Banco de Dados" }
+]

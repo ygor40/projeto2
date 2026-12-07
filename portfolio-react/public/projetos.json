@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "nome": "Portfolio Pessoal",
+    "descricao": "Site de portfolio responsivo com PHP, PDO e MariaDB, painel admin e login.",
+    "tecnologias": "PHP, MariaDB, CSS, Git",
+    "link_github": "https://github.com/ygor40/projeto2",
+    "ano": 2026
+  },
+  {
+    "id": 2,
+    "nome": "Sistema de Biblioteca",
+    "descricao": "CRUD de acervo e emprestimos, com busca e relatorios.",
+    "tecnologias": "PHP, MariaDB, Bootstrap",
+    "link_github": "https://github.com/ygor40/projeto2",
+    "ano": 2025
+  },
+  {
+    "id": 3,
+    "nome": "App de Tarefas",
+    "descricao": "Lista de tarefas com categorias, prazos e filtro por status.",
+    "tecnologias": "JavaScript, HTML, CSS",
+    "link_github": "https://github.com/ygor40/projeto2",
+    "ano": 2025
+  }
+]

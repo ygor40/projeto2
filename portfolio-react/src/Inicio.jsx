@@ -9,6 +9,7 @@ function Inicio() {
   const [projetos, setProjetos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [usandoReserva, setUsandoReserva] = useState(false);
 
   async function buscarProjetos() {
     try {
@@ -18,8 +19,18 @@ function Inicio() {
       }
       const dados = await resposta.json();
       setProjetos(dados);
-    } catch (falha) {
-      setErro('Não deu para carregar os projetos: ' + falha.message);
+    } catch {
+      try {
+        const resReserva = await fetch(import.meta.env.BASE_URL + 'projetos.json');
+        if (!resReserva.ok) {
+          throw new Error('Falha ao abrir cópia de reserva');
+        }
+        const dadosReserva = await resReserva.json();
+        setProjetos(dadosReserva);
+        setUsandoReserva(true);
+      } catch {
+        setErro('Não foi possível carregar os projetos nem a cópia de reserva.');
+      }
     }
     setCarregando(false);
   }
@@ -33,6 +44,11 @@ function Inicio() {
       <h2>Projetos</h2>
       {carregando && <p>Carregando projetos...</p>}
       {erro && <p className="erro">{erro}</p>}
+      {usandoReserva && (
+        <p className="aviso-reserva">
+          Servidor principal indisponível no momento — exibindo cópia de reserva dos projetos.
+        </p>
+      )}
       {!carregando && !erro && projetos.length === 0 && (
         <p>Nenhum projeto cadastrado no momento.</p>
       )}

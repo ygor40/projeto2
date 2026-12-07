@@ -2,7 +2,7 @@
 
 Projeto full-stack composto por:
 - **`api-node/`**: API REST em **Node.js + Express** conectada ao **MariaDB**, com autenticação via **JWT** (`jsonwebtoken`, com expiração de `2h`) e senhas criptografadas com **`bcryptjs`**.
-- **`portfolio-react/`**: Front-end em **React + Vite** com navegação SPA via **`react-router-dom`** (`Inicio`, `Gestao` e `NaoEncontrada`), integrado à API via `src/api.js` e com CRUD autenticado de projetos (`Gestao` + `NovoProjeto`).
+- **`portfolio-react/`**: Front-end em **React + Vite** com navegação SPA via **`react-router-dom`** (`Inicio`, `Gestao` e `NaoEncontrada`), integrado à API via `src/api.js` (lendo `VITE_API_URL` de `.env`) e com CRUD autenticado de projetos (`Gestao` + `NovoProjeto`).
 - **`portfolio-angular/`**: Versão anterior em Angular + PHP (histórico das atividades iniciais).
 
 ---
@@ -37,8 +37,8 @@ node server.js
 ### 4. Liberar a porta 3000 como Public (GitHub Codespaces)
 Na aba **Ports** do Codespaces, altere a visibilidade da porta **3000** de *Private* para **Public** e copie a URL gerada.
 
-### 5. Configurar o endereço da API no front (`portfolio-react/src/api.js`)
-Abra `portfolio-react/src/api.js` e confira se a constante `API` aponta para a URL pública da porta **3000** (ou `http://localhost:3000` em ambiente local).
+### 5. Configurar o endereço da API no front (`portfolio-react/.env`)
+Abra `portfolio-react/.env` e confira se a variável `VITE_API_URL` aponta para a URL pública da porta **3000** (o arquivo `portfolio-react/src/api.js` lê esse valor via `import.meta.env.VITE_API_URL`).
 
 ### 6. Instalar dependências e subir o front-end React (`portfolio-react/`)
 Em outro terminal, entre na pasta `portfolio-react/`, instale os pacotes e inicie o servidor Vite na porta **5173**:
@@ -255,8 +255,8 @@ HTTP/1.1 204 No Content
 
 ## Endereços do Front-end (Rotas)
 
-- **`/` (`Inicio.jsx`)**: tela pública do portfólio; lista os projetos publicados (`GET /api/projetos`) com aviso quando não há projetos cadastrados, exibe o catálogo de tecnologias (`GET /api/tecnologias`) e o formulário de contato (`Contato.jsx`).
-- **`/gestao` (`Gestao.jsx`)**: área administrativa; realiza login (`POST /api/login`), salva o token JWT no `localStorage`, permite cadastrar (`POST`), editar (`PUT`) e excluir (`DELETE`) projetos sem recarregar a página, e encerra a sessão voltando ao login caso a API responda `401`.
+- **`/` (`Inicio.jsx`)**: tela pública do portfólio; lista os projetos publicados (`GET /api/projetos`) e o catálogo de tecnologias (`GET /api/tecnologias`), carregando automaticamente as cópias de reserva (`projetos.json` e `tecnologias.json`) quando a API está fora do ar, além de exibir o formulário de contato (`Contato.jsx`).
+- **`/gestao` (`Gestao.jsx`)**: área administrativa; realiza login (`POST /api/login`), salva o token JWT no `localStorage`, permite cadastrar (`POST`), editar (`PUT`) e excluir (`DELETE`) projetos sem recarregar a página, exibe mensagens amigáveis quando a API está desligada e encerra a sessão voltando ao login caso a API responda `401`.
 - **`*` (`NaoEncontrada.jsx`)**: tela exibida para qualquer endereço inexistente, com link (`<Link to="/">`) para retornar à página inicial.
 
 ---
@@ -303,7 +303,16 @@ O front usa `react-router-dom` com as rotas `/`, `/gestao` e `*`. Na área de ge
 
 Site: https://ygor40.github.io/projeto2/
 
-O front publicado mora no GitHub Pages, que serve a pasta `docs/` deste repositório. A API e o banco continuam no Codespace: com o Codespace desligado, o site abre e avisa que não conseguiu carregar os projetos.
+O front publicado mora no GitHub Pages, que serve a pasta `docs/` deste repositório. A API e o banco continuam no Codespace: com o Codespace desligado, o site abre e exibe as cópias de reserva dos projetos e das tecnologias.
+
+#### Com a API e sem a API
+
+| Tela | Com a API no ar | Sem a API (Codespace desligado) |
+| :--- | :--- | :--- |
+| **Início (`/`)** | Carrega e exibe os projetos e o catálogo de tecnologias em tempo real direto do banco MariaDB. | Exibe os projetos e o catálogo a partir das cópias de reserva (`projetos.json` e `tecnologias.json`), com aviso informando que são cópias de reserva. |
+| **Gestão (`/gestao`)** | Permite autenticar com e-mail e senha, listar os projetos do banco e criar, editar ou excluir registros. | Mantém a tela acessível e exibe mensagem amigável avisando que a API está desligada no momento. |
+
+Um projeto novo cadastrado no banco aparece no site publicado sem precisar rodar `npm run publicar` porque o front-end já publicado busca os dados dinamicamente via `fetch` na API a cada acesso. Já uma alteração no CSS ou nos componentes React muda os arquivos estáticos gerados na pasta `docs/`, exigindo novo build (`npm run publicar`) e `git push` para atualizar o GitHub Pages.
 
 Para publicar de novo depois de mudar o front:
 
@@ -333,25 +342,32 @@ projeto2/
 ├── docs/
 │   ├── 404.html
 │   ├── assets/
-│   ├── favicon.svg
-│   ├── icons.svg
-│   └── index.html
+│   ├── icone7.png
+│   ├── index.html
+│   ├── projetos.json
+│   └── tecnologias.json
 ├── portfolio-react/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── Cabecalho.jsx
-│   │   ├── CardProjeto.jsx
-│   │   ├── Catalogo.jsx
-│   │   ├── Contato.jsx
-│   │   ├── Gestao.jsx
-│   │   ├── Inicio.jsx
-│   │   ├── NaoEncontrada.jsx
-│   │   ├── NovoProjeto.jsx
-│   │   ├── Rodape.jsx
-│   │   ├── api.js
-│   │   ├── index.css
-│   │   └── main.jsx
-│   └── package.json
+│   ├── .env
+│   ├── index.html
+│   ├── package.json
+│   ├── public/
+│   │   ├── icone7.png
+│   │   ├── projetos.json
+│   │   └── tecnologias.json
+│   └── src/
+│       ├── App.jsx
+│       ├── Cabecalho.jsx
+│       ├── CardProjeto.jsx
+│       ├── Catalogo.jsx
+│       ├── Contato.jsx
+│       ├── Gestao.jsx
+│       ├── Inicio.jsx
+│       ├── NaoEncontrada.jsx
+│       ├── NovoProjeto.jsx
+│       ├── Rodape.jsx
+│       ├── api.js
+│       ├── index.css
+│       └── main.jsx
 └── portfolio-angular/
     ├── api/
     ├── sql/
